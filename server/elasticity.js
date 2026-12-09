@@ -1,14 +1,10 @@
-/**
- * Calculates Midpoint Price Elasticity of Demand (Ed):
- * Ed = | [ (Q2 - Q1) / ((Q1 + Q2) / 2) ] / [ (P2 - P1) / ((P1 + P2) / 2) ] |
- */
 function calculateElasticity(p1, q1, p2, q2) {
   const P1 = parseFloat(p1);
   const P2 = parseFloat(p2);
   const Q1 = parseInt(q1, 10);
   const Q2 = parseInt(q2, 10);
 
-  // 1. Input validations
+  // 1. Validations
   if (isNaN(P1) || isNaN(P2) || isNaN(Q1) || isNaN(Q2)) {
     return { error: 'Price and quantity values must be valid numbers.' };
   }
@@ -25,7 +21,7 @@ function calculateElasticity(p1, q1, p2, q2) {
     return { error: 'Total quantity demanded across both observations is zero.' };
   }
 
-  // 2. Midpoint differences and averages
+  // 2. Midpoint calculations
   const deltaQ = Q2 - Q1;
   const avgQ = (Q1 + Q2) / 2;
   const pctChangeQ = (deltaQ / avgQ) * 100;
@@ -34,7 +30,7 @@ function calculateElasticity(p1, q1, p2, q2) {
   const avgP = (P1 + P2) / 2;
   const pctChangeP = (deltaP / avgP) * 100;
 
-  // 3. Elasticity value (Absolute value)
+  // 3. Elasticity magnitude
   const rawEd = (deltaQ / avgQ) / (deltaP / avgP);
   const ed = Math.abs(rawEd);
   const roundedEd = parseFloat(ed.toFixed(3));
@@ -45,10 +41,10 @@ function calculateElasticity(p1, q1, p2, q2) {
 
   if (roundedEd > 1.0) {
     classification = 'Elastic Demand';
-    explanation = 'The percentage change in quantity demanded is greater than the percentage change in price. Consumers are sensitive to price variations.';
+    explanation = 'The percentage change in quantity demanded is greater than the percentage change in price. Consumers are sensitive to price variations over this interval.';
   } else if (roundedEd < 1.0) {
     classification = 'Inelastic Demand';
-    explanation = 'The percentage change in quantity demanded is smaller than the percentage change in price. Consumers are relatively insensitive to price variations.';
+    explanation = 'The percentage change in quantity demanded is smaller than the percentage change in price. Consumers are relatively insensitive to price variations over this interval.';
   } else {
     classification = 'Unit Elastic Demand';
     explanation = 'The percentage change in quantity demanded equals the percentage change in price. Total revenue remains unchanged across this interval.';

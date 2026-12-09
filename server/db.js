@@ -1,31 +1,31 @@
-const mysql = require('mysql2/promise');
+const mongoose = require('mongoose');
 require('dotenv').config({ path: '../.env' });
 
-// Create a connection pool to handle multiple concurrent queries efficiently
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT || '3306', 10),
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '@20fawad05!',
-  database: process.env.DB_NAME || 'demand_elasticity',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  // Enable SSL if running on cloud providers (e.g., Aiven, PlanetScale, AWS RDS)
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
-});
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/demand_elasticity';
+const DB_NAME = process.env.DB_NAME || 'demand_elasticity';
 
-// Helper function to test database connectivity
-async function testConnection() {
+let isConnected = false;
+
+async function connectDB() {
+  if (isConnected) return;
+
   try {
-    const connection = await pool.getConnection();
-    console.log(`[Database] Connected successfully to MySQL database: ${process.env.DB_NAME || 'demand_elasticity'}`);
-    connection.release();
-    return true;
+    mongoose.set('strictQuery', true);
+    const conn = await mongoose.connect(MONGODB_URI, {
+      dbName: DB_NAME,
+      serverSelectionTimeoutMS: 8000,
+    });
+
+    isConnected = conn.connections[0].readyState === 1;
+    console.log(`[MongoDB Atlas] Connected successfully to host: ${conn.connection.host} | DB: ${conn.connection.name}`);
   } catch (error) {
-    console.error('[Database] Connection failed:', error.message);
-    return false;
+    console.error('[MongoDB Atlas] Connection failed:', error.message);
+    isConnected = false;
   }
 }
 
-module.exports = { pool, testConnection };
+function isDBConnected() {
+  return mongoose.connection.readyState === 1;
+}
+
+module.exports = { connectDB, isDBConnected };
