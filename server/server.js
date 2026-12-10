@@ -11,8 +11,18 @@ require('dotenv').config({ path: '../.env' });
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-const allowedOrigin = process.env.CLIENT_URL || '*';
-app.use(cors({ origin: allowedOrigin }));
+// CLIENT_URL can hold one or several addresses separated by commas.
+// Trailing slashes and spaces are ignored.
+const allowedOrigins = (process.env.CLIENT_URL || '*')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: allowedOrigins.includes('*') ? '*' : allowedOrigins,
+  })
+);
 app.use(express.json());
 
 // Ensure database connection is ready for each serverless invocation
