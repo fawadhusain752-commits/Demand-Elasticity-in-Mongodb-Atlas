@@ -38,8 +38,15 @@ app.use(async (req, res, next) => {
 // ----------------------------------------------------
 // HEALTH / STATUS CHECK
 // ----------------------------------------------------
-app.get('/api/health', (req, res) => {
-  const connected = isDBConnected();
+app.get('/api/health', async (req, res) => {
+  let connected = false;
+  try {
+    await connectDB();
+    await mongoose.connection.db.admin().ping();
+    connected = true;
+  } catch (error) {
+    connected = false;
+  }
   res.json({
     status: connected ? 'online' : 'database_disconnected',
     database: process.env.DB_NAME || 'demand_elasticity',

@@ -11,8 +11,13 @@ if (!cached) {
 }
 
 async function connectDB() {
-  if (cached.conn) {
+  // Reuse the saved connection only if it is still alive
+  if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;
+  }
+  if (cached.conn) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
   if (!cached.promise) {

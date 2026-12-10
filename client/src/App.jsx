@@ -13,15 +13,37 @@ export default function App() {
   const [dbStatus, setDbStatus] = useState('checking');
   const [dbInfo, setDbInfo] = useState('');
 
-  useEffect(() => {
+ useEffect(() => {
+  let cancelled = false;
+
+  const checkHealth = (attempt = 1) => {
     fetch(`${API_BASE_URL}/api/health`)
       .then((res) => res.json())
       .then((data) => {
-        setDbStatus(data.status);
+        if (cancelled) return;
+        // Not online yet (cold start or temporary error): try again
+        if (data.status !== 'online' && attempt < 4) {
+          setTimeout(() => checkHealth(attempt + 1), 2500);
+          return;
+        }
+        setDbStatus(data.status || 'offline');
         setDbInfo(data.dbType || 'MongoDB Atlas');
       })
-      .catch(() => setDbStatus('offline'));
-  }, []);
+      .catch(() => {
+        if (cancelled) return;
+        if (attempt < 4) {
+          setTimeout(() => checkHealth(attempt + 1), 2500);
+        } else {
+          setDbStatus('offline');
+        }
+      });
+  };
+
+  checkHealth();
+  return () => {
+    cancelled = true;
+  };
+}, []);
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -74,15 +96,21 @@ export default function App() {
           <div className="flex items-center justify-between">
             <span className="text-slate-400">{dbInfo || 'MongoDB Atlas'}</span>
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                dbStatus === 'online'
-                  ? 'bg-emerald-950 text-emerald-400 border border-emerald-700'
-                  : 'bg-rose-950 text-rose-400 border border-rose-700'
-              }`}
+             className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+             dbStatus === 'online'
+            ? 'bg-emerald-950 text-emerald-400 border border-emerald-700'
+            : dbStatus === 'checking'
+            ? 'bg-slate-800 text-slate-300 border border-slate-600'
+            : 'bg-rose-950 text-rose-400 border border-rose-700'
+            }`}
             >
-              <span className={`w-1.5 h-1.5 mr-1.5 rounded-full ${dbStatus === 'online' ? 'bg-emerald-400' : 'bg-rose-500'}`} />
-              {dbStatus === 'online' ? 'Connected' : 'Offline'}
-            </span>
+  <span
+    className={`w-1.5 h-1.5 mr-1.5 rounded-full ${
+      dbStatus === 'online' ? 'bg-emerald-400' : dbStatus === 'checking' ? 'bg-slate-400' : 'bg-rose-500'
+    }`}
+  />
+  {dbStatus === 'online' ? 'Connected' : dbStatus === 'checking' ? 'Checking...' : 'Offline'}
+</span>
           </div>
         </div>
       </aside>
