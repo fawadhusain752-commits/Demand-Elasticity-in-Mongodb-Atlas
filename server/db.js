@@ -2,13 +2,6 @@ const mongoose = require('mongoose');
 require('dotenv').config({ path: '../.env' });
 
 const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/demand_elasticity';
-const maskedHost = MONGODB_URI.split('@').pop();
-console.log('[DB DEBUG] starts with srv:', MONGODB_URI.startsWith('mongodb+srv://'));
-console.log('[DB DEBUG] @ count:', (MONGODB_URI.match(/@/g) || []).length);
-console.log('[DB DEBUG] length:', MONGODB_URI.length);
-console.log('[DB DEBUG] host part:', maskedHost);
-console.log('[DB DEBUG] env names found:', Object.keys(process.env).filter((k) => k.includes('MONGO')));
-
 const DB_NAME = process.env.DB_NAME || 'demand_elasticity';
 
 let cached = global.mongoose;
