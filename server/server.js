@@ -11,10 +11,19 @@ require('dotenv').config({ path: '../.env' });
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+const allowedOrigin = process.env.CLIENT_URL || '*';
+app.use(cors({ origin: allowedOrigin }));
 app.use(express.json());
 
-connectDB();
+// Ensure database connection is ready for each serverless invocation
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    res.status(500).json({ error: 'Database connection error' });
+  }
+});
 
 // ----------------------------------------------------
 // HEALTH / STATUS CHECK
@@ -383,14 +392,19 @@ app.get('/api/experiments/:id/analysis', async (req, res) => {
   }
 });
 
-// Production: Serve React client build
-if (process.env.NODE_ENV === 'production') {
+// Production: Serve React client build locally if bundled together
+if (process.env.NODE_ENV === 'production' && process.env.VERCEL !== '1') {
   app.use(express.static(path.join(__dirname, '../client/dist')));
   app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, '../client/dist/index.html'));
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`[Server] Express server running on port ${PORT}`);
-});
+// Only call app.listen() when running standalone / locally, not on Vercel
+if (process.env.VERCEL !== '1') {
+  app.listen(PORT, () => {
+    console.log(`[Server] Express server running on port ${PORT}`);
+  });
+}
+
+module.exports = app;
